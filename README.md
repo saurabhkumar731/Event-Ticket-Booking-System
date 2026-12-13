@@ -70,7 +70,7 @@ npm.cmd run dev --prefix frontend
 
 ### 4. Create the first admin
 
-Register on the website. In a third terminal, enter the same email when prompted.
+Register with your full name, email and password. In a third terminal, enter the same email when prompted.
 
 ```powershell
 $email = Read-Host "Registered email"

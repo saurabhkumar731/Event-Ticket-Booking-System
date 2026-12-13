@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Response
 from pymongo import ReturnDocument
 from pymongo.errors import DuplicateKeyError
 
-from .auth import Credentials, bearer, token_digest
+from .auth import Credentials, Registration, bearer, token_digest
 from .events import EventDetails, NewEvent, Order, Seats
 from .posters import event_fields
 from .passwords import hash_password
@@ -66,7 +66,12 @@ def make_app(db):
         user = session and db.users.find_one({"_id": session["user_id"]})
         if not user:
             raise HTTPException(401, "Please sign in")
-        return {"id": user["_id"], "email": user["email"], "admin": user["admin"]}
+        return {
+            "id": user["_id"],
+            "name": user.get("name") or user["email"].split("@", 1)[0],
+            "email": user["email"],
+            "admin": user["admin"],
+        }
 
     def admin(user=Depends(current)):
         if not user["admin"]:
@@ -82,10 +87,10 @@ def make_app(db):
         return user
 
     @app.post("/api/auth/register", status_code=201)
-    def register(details: Credentials):
+    def register(details: Registration):
         ensure_ready()
         email = details.email.lower()
-        user = {"_id": next_id(db, "users"), "email": email, "admin": False,
+        user = {"_id": next_id(db, "users"), "email": email, "name": details.name, "admin": False,
                 "password_hash": hash_password(details.password)}
         try:
             db.users.insert_one(user)

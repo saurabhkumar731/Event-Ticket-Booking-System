@@ -10,6 +10,7 @@ import X from "lucide-react/icons/x";
 import Tickets from "lucide-react/icons/tickets";
 import Compass from "lucide-react/icons/compass";
 import CalendarDays from "lucide-react/icons/calendar-days";
+import ChevronDown from "lucide-react/icons/chevron-down";
 import LogOut from "lucide-react/icons/log-out";
 import { api } from "./client";
 
@@ -42,7 +43,8 @@ export function Account({ onLogin, notice, run, clear, close }) {
     setBusy(true);
     await run(async () => {
       if (signup) await api("/auth/register", "POST", body);
-      const session = await api("/auth/login", "POST", body);
+      const { email, password } = body;
+      const session = await api("/auth/login", "POST", { email, password });
       sessionStorage.setItem("token", session.access_token);
       onLogin(await api("/me"));
     });
@@ -75,6 +77,22 @@ export function Account({ onLogin, notice, run, clear, close }) {
           </div>
         )}
         <form onSubmit={submit}>
+          {signup && (
+            <label>
+              Full name
+              <div className="field">
+                <UserRound />
+                <input
+                  name="name"
+                  autoComplete="name"
+                  placeholder="Your full name"
+                  maxLength={100}
+                  pattern=".*\S.*"
+                  required
+                />
+              </div>
+            </label>
+          )}
           <label>
             Email address
             <div className="field">
@@ -134,6 +152,49 @@ export function Account({ onLogin, notice, run, clear, close }) {
   );
 }
 
+function Profile({ user, logout }) {
+  const profile = React.useRef(null);
+  const name = user.name || user.email.split("@")[0];
+  const words = name.split(/\s+/);
+  const initials = words.slice(0, 2).map((word) => Array.from(word)[0]).join("");
+
+  React.useEffect(() => {
+    function dismiss(event) {
+      if (profile.current && !profile.current.contains(event.target)) profile.current.open = false;
+    }
+    document.addEventListener("pointerdown", dismiss);
+    return () => document.removeEventListener("pointerdown", dismiss);
+  }, []);
+
+  return (
+    <details
+      className="profile"
+      ref={profile}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open = false;
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") {
+          profile.current.open = false;
+          profile.current.querySelector("summary").focus();
+        }
+      }}
+    >
+      <summary aria-label={"Profile for " + name}>
+        <span className="avatar">{initials.toUpperCase()}</span>
+        <span className="first-name">{words[0]}</span>
+        <ChevronDown size={16} />
+      </summary>
+      <div className="profile-panel">
+        <strong>{name}</strong>
+        <span>{user.email}</span>
+        {user.admin && <small>Admin</small>}
+        <button onClick={logout}><LogOut size={17} /> Sign out</button>
+      </div>
+    </details>
+  );
+}
+
 export function Header({
   user,
   tab,
@@ -179,10 +240,7 @@ export function Header({
           />
         </form>
         {user ? (
-          <button className="logout" onClick={logout}>
-            <LogOut />
-            Sign out
-          </button>
+          <Profile user={user} logout={logout} />
         ) : (
           <button className="login" onClick={login}>
             <UserRound />

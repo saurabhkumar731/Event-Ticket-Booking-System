@@ -36,7 +36,7 @@ Atlas retains past records so attendees can still see their booking history.
 
 | Atlas collection | Contents |
 | --- | --- |
-| `users` | Email, password hash and admin role |
+| `users` | Full name, email, password hash and admin role |
 | `sessions` | Token hash and expiry |
 | `events` | Event details, poster, price and remaining seats |
 | `bookings` | User, event, quantity, original total, booking time and status |

@@ -16,12 +16,19 @@ test("register, manage an event, book tickets and cancel", async ({ page }) => {
   await page.screenshot({ path: "../docs/sign-in-mobile.png" });
   await page.setViewportSize({ width: 1280, height: 850 });
   await page.getByRole("button", { name: "Create account" }).click();
+  await page.getByLabel("Full name").fill("Asha Kumar");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill("example-pass");
   await page.getByRole("button", { name: "Register" }).click();
   await expect(
     page.getByRole("heading", { name: "Upcoming events" }),
   ).toBeVisible();
+  const profile = page.locator(".profile summary");
+  await profile.click();
+  await expect(page.locator(".profile-panel")).toContainText("Asha Kumar");
+  await expect(page.locator(".profile-panel")).toContainText(email);
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".profile-panel")).toBeHidden();
   const python =
     process.platform === "win32"
       ? "../.venv/Scripts/python.exe"
@@ -34,6 +41,13 @@ test("register, manage an event, book tickets and cancel", async ({ page }) => {
     },
   });
   await page.reload();
+  await page.setViewportSize({ width: 375, height: 810 });
+  await profile.click();
+  await expect(page.locator(".profile-panel")).toBeInViewport({ ratio: 1 });
+  await expect(page.locator(".profile-panel")).toContainText("Admin");
+  await page.locator(".home").click();
+  await expect(page.locator(".profile-panel")).toBeHidden();
+  await page.setViewportSize({ width: 1280, height: 850 });
   await page.getByRole("button", { name: "Manage events" }).click();
   await page.getByText("Create event").click();
   await page.getByLabel("Poster URL").fill("https://example.org/test.jpg");

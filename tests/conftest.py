@@ -28,7 +28,7 @@ def accounts(app, db):
     for name in ["admin", "ada", "sam"]:
         client = TestClient(app)
         data = {"email": f"{name}@example.org", "password": "test-password"}
-        user = client.post("/api/auth/register", json=data).json()
+        user = client.post("/api/auth/register", json={**data, "name": name}).json()
         if name == "admin":
             db.users.update_one({"_id": user["id"]}, {"$set": {"admin": True}})
         token = client.post("/api/auth/login", json=data).json()["access_token"]
