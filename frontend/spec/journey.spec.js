@@ -318,4 +318,10 @@ test("a new tab shows recent public listings while refreshing", async ({
     release();
   }
   await expect(tab.locator(".card")).toContainText("Sold out");
+  await tab.locator(".inspect").click();
+  const details = tab.getByRole("dialog");
+  await expect(details).toContainText("Sold out");
+  await expect(details.getByLabel("Quantity")).toHaveCount(0);
+  await details.getByRole("button", { name: "Login", exact: true }).click();
+  await expect(tab.getByLabel("Email")).toBeVisible();
 });

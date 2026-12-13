@@ -531,6 +531,7 @@ function Review({
   onSuccess,
   cancel = false,
 }) {
+  const soldOut = !cancel && !item.seats;
   const started = Date.parse(item.starts_at) <= now;
   const [count, setCount] = useState(initial);
   const [busy, setBusy] = useState(false);
@@ -547,6 +548,7 @@ function Review({
       login();
       return;
     }
+    if (soldOut) return;
     setBusy(true);
     try {
       if (cancel) await api("/bookings/" + item.id + "/cancel", "POST");
@@ -598,20 +600,24 @@ function Review({
           <>
             {item.description && <p>{item.description}</p>}
             <p>
-              {money(item.price_cents)} per ticket · {item.seats} available
+              {money(item.price_cents)} per ticket · {soldOut ? "Sold out" : item.seats + " available"}
             </p>
-            <label>
-              Quantity
-              <input
-                type="number"
-                min="1"
-                max={item.seats}
-                required
-                value={count}
-                onChange={(e) => setCount(e.target.value)}
-              />
-            </label>
-            <strong>Total {money(count * item.price_cents)}</strong>
+            {!soldOut && (
+              <>
+                <label>
+                  Quantity
+                  <input
+                    type="number"
+                    min="1"
+                    max={item.seats}
+                    required
+                    value={count}
+                    onChange={(e) => setCount(e.target.value)}
+                  />
+                </label>
+                <strong>Total {money(count * item.price_cents)}</strong>
+              </>
+            )}
           </>
         )}
         {error && <p role="alert">{error}</p>}
@@ -624,16 +630,19 @@ function Review({
           >
             {cancel ? "Keep tickets" : "Close"}
           </button>
-          <button disabled={started || busy || (!cancel && !item.seats)}>
+          <button
+            formNoValidate={!cancel && !user}
+            disabled={started || busy || (soldOut && !!user)}
+          >
             {started
               ? "Event started"
               : busy
                 ? "Please wait…"
                 : cancel
                   ? "Confirm cancellation"
-                  : user
-                    ? "Confirm booking"
-                    : "Login to book"}
+                  : soldOut
+                    ? user ? "Sold out" : "Login"
+                    : user ? "Confirm booking" : "Login to book"}
           </button>
         </div>
       </form>
