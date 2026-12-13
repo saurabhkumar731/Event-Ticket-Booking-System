@@ -1,6 +1,8 @@
 import React, { useState } from "react";
 import { api, localInput, when } from "./client";
 
+import { PosterInput, readPoster } from "./PosterInput";
+
 const fields = [
   ["code", "Event code"],
   ["name", "Event name"],
@@ -9,6 +11,7 @@ const fields = [
 ];
 export function Manage({ events, run, refresh, now }) {
   const [editing, edit] = useState(null);
+  const [saving, setSaving] = useState(false);
   const [open, show] = useState(false);
   const upcoming = events.filter((e) => Date.parse(e.starts_at) > now);
   const sum = (key) => upcoming.reduce((total, e) => total + e[key], 0);
@@ -44,6 +47,8 @@ export function Manage({ events, run, refresh, now }) {
             e.preventDefault();
             const form = e.currentTarget,
               data = Object.fromEntries(new FormData(form));
+            const file = data.poster_file;
+            delete data.poster_file;
             const body = {
               ...data,
               starts_at: new Date(data.starts_at).toISOString(),
@@ -51,7 +56,9 @@ export function Manage({ events, run, refresh, now }) {
             };
             delete body.price;
             if (!editing) body.seats = Number(data.seats);
+            setSaving(true);
             run(async () => {
+              if (file?.name) body.poster_upload = await readPoster(file);
               await api(
                 editing ? "/events/" + editing.id : "/events",
                 editing ? "PUT" : "POST",
@@ -61,7 +68,7 @@ export function Manage({ events, run, refresh, now }) {
               show(false);
               edit(null);
               await refresh();
-            }, "Event saved");
+            }, "Event saved").finally(() => setSaving(false));
           }}
         >
           <h2 className="sm:col-span-2">
@@ -94,15 +101,7 @@ export function Manage({ events, run, refresh, now }) {
               defaultValue={editing && editing.price_cents / 100}
             />
           </label>
-          <label>
-            Poster URL
-            <input
-              type="url"
-              name="poster_url"
-              placeholder="https://…"
-              defaultValue={editing?.poster_url}
-            />
-          </label>
+          <PosterInput existing={editing?.poster_url} />
           <label className="sm:col-span-2">
             Description
             <textarea
@@ -119,7 +118,9 @@ export function Manage({ events, run, refresh, now }) {
             </label>
           )}
           <div className="flex items-end gap-2">
-            <button>Save event</button>
+            <button disabled={saving}>
+              {saving ? "Saving…" : "Save event"}
+            </button>
             <button
               type="button"
               onClick={() => {

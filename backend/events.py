@@ -9,6 +9,7 @@ Positive = Annotated[int, Field(strict=True, ge=1, le=1000000)]
 class EventDetails(BaseModel):
     description: str | None = Field(None, max_length=1500)
     poster_url: str | None = None
+    poster_upload: str | None = Field(None, max_length=2796204, exclude=True)
 
     @field_validator("poster_url")
     @classmethod

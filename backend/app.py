@@ -1,4 +1,4 @@
-"""Ticket Book API shared by local Uvicorn and Vercel."""
+"""SeatMela API shared by local Uvicorn and Vercel."""
 from .atlas import database
 from .mongo_app import make_app
 

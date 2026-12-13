@@ -1,6 +1,6 @@
 import { api } from "./client";
 
-const key = "ticket-book:discover:" + (import.meta.env.VITE_API_ORIGIN || "local");
+const key = "seatmela:discover:" + (import.meta.env.VITE_API_ORIGIN || "local");
 
 export function cachedEvents() {
   try {

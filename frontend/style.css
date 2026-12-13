@@ -140,9 +140,36 @@ nav button {
   font-size: 26px;
   white-space: nowrap;
 }
-.brand svg {
+.wordmark {
+  display: grid;
+  text-align: left;
+  gap: 3px;
+}
+.brand-accent {
   color: var(--purple);
-  transform: rotate(-22deg);
+}
+.wordmark small {
+  text-transform: none;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.credentials .wordmark small {
+  text-transform: none;
+  color: #d1cce0;
+}
+@media (max-width: 480px) {
+  .brand {
+    gap: 6px;
+  }
+  .brand img {
+    width: 34px;
+    height: 34px;
+  }
+  .wordmark small {
+    font-size: 10px;
+  }
 }
 .credentials {
   width: min(100%, 458px);
@@ -160,7 +187,7 @@ nav button {
   font-size: 23px;
   margin-bottom: 32px;
 }
-.credentials .brand svg,
+.credentials .brand-accent,
 .credentials .link {
   color: #c5fb61;
 }
@@ -1188,4 +1215,9 @@ header {
 }
 body:has(dialog[open]) {
   overflow: hidden;
+}
+
+@media (max-width: 360px) {
+  .bar .logout {padding: 0 9px;gap:4px;}
+  .bar .home .wordmark small {font-size: 9px;}
 }

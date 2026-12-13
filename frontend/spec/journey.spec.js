@@ -5,6 +5,10 @@ test("register, manage an event, book tickets and cancel", async ({ page }) => {
   const email = "organizer@example.org";
   page.on("pageerror", (error) => console.error(error.message));
   await page.goto("/");
+  await expect(page).toHaveTitle("SeatMela | Discover events. Book memories.");
+  await expect(
+    page.getByRole("button", { name: "SeatMela home" }),
+  ).toContainText("Discover events. Book memories.");
   await page.getByRole("button", { name: "Login" }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.screenshot({ path: "../docs/sign-in.png" });
@@ -32,6 +36,10 @@ test("register, manage an event, book tickets and cancel", async ({ page }) => {
   await page.reload();
   await page.getByRole("button", { name: "Manage events" }).click();
   await page.getByText("Create event").click();
+  await page.getByLabel("Poster URL").fill("https://example.org/test.jpg");
+  await page.getByRole("button", { name: "Upload photo" }).click();
+  await page.getByLabel("Poster file").setInputFiles("public/images/jazz.jpg");
+  await expect(page.getByAltText("Poster preview")).toBeVisible();
   await page.getByLabel("Description").fill("An evening of live jazz.");
   await page.getByLabel("Event code").fill("LIVE-01");
   await page.getByLabel("Event name").fill("Midnight Jazz Quartet");
@@ -53,6 +61,9 @@ test("register, manage an event, book tickets and cancel", async ({ page }) => {
   await expect(visitor.locator(".feature")).toContainText(
     "Midnight Jazz Quartet",
   );
+  const cover = visitor.locator(".feature .cover img");
+  await expect(cover).toHaveAttribute("src", /^\/api\/posters\//);
+  await cover.evaluate((img) => img.decode());
   await visitor.screenshot({ path: "../docs/homepage.png", fullPage: true });
   await visitor.getByRole("button", { name: "View tickets" }).click();
   await expect(visitor.getByRole("dialog")).toBeVisible();
@@ -226,7 +237,7 @@ test("Explore and the logo restore the homepage without another fetch", async ({
   await page.goto("/");
   const feature = page.locator(".feature");
   await expect(feature).toContainText("Jazz Night");
-  for (const name of ["Explore", "Ticket Book home"]) {
+  for (const name of ["Explore", "SeatMela home"]) {
     await page.getByRole("button", { name: "Sports", exact: true }).click();
     await expect(feature).toBeHidden();
     await page.getByRole("button", { name, exact: true }).click();

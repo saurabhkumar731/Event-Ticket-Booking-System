@@ -6,12 +6,13 @@ import secrets
 from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal, ROUND_CEILING, ROUND_FLOOR
 
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Response
 from pymongo import ReturnDocument
 from pymongo.errors import DuplicateKeyError
 
 from .auth import Credentials, bearer, token_digest
 from .events import EventDetails, NewEvent, Order, Seats
+from .posters import event_fields
 from .passwords import hash_password
 
 
@@ -20,7 +21,7 @@ def now():
 
 
 def output(doc):
-    data = {k: v for k, v in doc.items() if k not in ("_id", "code_key")}
+    data = {k: v for k, v in doc.items() if k not in ("_id", "code_key", "poster_bytes")}
     for key, value in data.items():
         if isinstance(value, datetime):
             data[key] = value.replace(tzinfo=UTC).isoformat()
@@ -52,7 +53,7 @@ def require_event(doc):
 
 def make_app(db):
     prepare(db)
-    app = FastAPI(title="Ticket Book")
+    app = FastAPI(title="SeatMela")
 
     def current(credentials=Depends(bearer)):
         session = credentials and db.sessions.find_one({
@@ -119,17 +120,25 @@ def make_app(db):
             prices["$lte"] = int((max_price * 100).to_integral_value(rounding=ROUND_FLOOR))
         if prices:
             query["price_cents"] = prices
-        return [output(doc) for doc in db.events.find(query).sort([("starts_at", 1), ("_id", 1)])]
+        return [output(doc) for doc in db.events.find(query, {"poster_bytes": 0}).sort([("starts_at", 1), ("_id", 1)])]
 
     @app.get("/api/admin/overview", dependencies=[Depends(admin)])
     def overview():
-        events = list(db.events.find({"starts_at": {"$gt": now()}}).sort("starts_at", 1))
+        events = list(db.events.find({"starts_at": {"$gt": now()}}, {"poster_bytes": 0}).sort("starts_at", 1))
         totals = db.bookings.aggregate([
             {"$match": {"status": "confirmed", "event_id": {"$in": [e["_id"] for e in events]}}},
             {"$group": {"_id": "$event_id", "count": {"$sum": "$tickets"}}},
         ])
         reserved = {row["_id"]: row["count"] for row in totals}
         return [dict(output(e), reserved=reserved.get(e["_id"], 0)) for e in events]
+
+    @app.get("/api/posters/{event_id}")
+    def poster(event_id: int):
+        event = db.events.find_one({"_id": event_id}, ["poster_bytes"])
+        if not event or not event.get("poster_bytes"):
+            raise HTTPException(404, "Poster unavailable")
+        return Response(event["poster_bytes"], media_type="image/jpeg",
+                        headers={"Cache-Control": "public, max-age=3600"})
 
     @app.get("/api/discover")
     def discover():
@@ -139,7 +148,8 @@ def make_app(db):
 
     @app.post("/api/events", status_code=201, dependencies=[Depends(admin)])
     def create(event: NewEvent):
-        doc = {"_id": next_id(db, "events"), **event.model_dump(exclude_unset=True), "currency": "INR", "code_key": event.code.casefold()}
+        event_id = next_id(db, "events")
+        doc = {"_id": event_id, **event_fields(event, event_id)}
         try:
             db.events.insert_one(doc)
         except DuplicateKeyError:
@@ -148,7 +158,7 @@ def make_app(db):
 
     @app.put("/api/events/{event_id}", dependencies=[Depends(admin)])
     def update(event_id: int, event: EventDetails):
-        fields = {**event.model_dump(exclude_unset=True), "currency": "INR", "code_key": event.code.casefold()}
+        fields = event_fields(event, event_id)
         try:
             doc = db.events.find_one_and_update({"_id": event_id}, {"$set": fields}, return_document=True)
         except DuplicateKeyError:
@@ -177,7 +187,7 @@ def make_app(db):
                 criteria["price_cents"] = order.expected_price_cents
             event = db.events.find_one_and_update(
                 criteria,
-                {"$inc": {"seats": -order.tickets}}, session=s)
+                {"$inc": {"seats": -order.tickets}}, projection={"price_cents": 1}, session=s)
             if event is None:
                 current_event = require_event(db.events.find_one({"_id": event_id}, session=s))
                 if order.expected_price_cents is not None and current_event["price_cents"] != order.expected_price_cents:

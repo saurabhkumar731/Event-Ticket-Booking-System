@@ -1,5 +1,4 @@
 import React, { useState } from "react";
-import Ticket from "lucide-react/icons/ticket";
 import ArrowRight from "lucide-react/icons/arrow-right";
 import Mail from "lucide-react/icons/mail";
 import LockKeyhole from "lucide-react/icons/lock-keyhole";
@@ -17,8 +16,13 @@ import { api } from "./client";
 function Brand() {
   return (
     <div className="brand">
-      <Ticket strokeWidth={2.6} size={32} />
-      Ticket Book
+      <img src="/seatmela.svg" width="44" height="44" alt="" />
+      <span className="wordmark">
+        <span>
+          Seat<span className="brand-accent">Mela</span>
+        </span>
+        <small>Discover events. Book memories.</small>
+      </span>
     </div>
   );
 }
@@ -47,7 +51,7 @@ export function Account({ onLogin, notice, run, clear, close }) {
   return (
     <dialog
       ref={dialog}
-      aria-label="Ticket Book account"
+      aria-label="SeatMela account"
       className="login-dialog"
       onCancel={close}
       onClick={(e) => {
@@ -62,7 +66,7 @@ export function Account({ onLogin, notice, run, clear, close }) {
         <h1>{signup ? "Create an account" : "Welcome back"}</h1>
         <p>
           {signup
-            ? "Start exploring events with Ticket Book."
+            ? "Start exploring events with SeatMela."
             : "Sign in to discover events and book tickets."}
         </p>
         {notice && (
@@ -113,7 +117,7 @@ export function Account({ onLogin, notice, run, clear, close }) {
           </button>
         </form>
         <div className="switch">
-          {signup ? "Already registered?" : "New to Ticket Book?"}{" "}
+          {signup ? "Already registered?" : "New to SeatMela?"}{" "}
           <button
             className="link"
             onClick={() => {
@@ -148,7 +152,7 @@ export function Header({
   return (
     <header>
       <div className="bar">
-        <button className="home" aria-label="Ticket Book home" onClick={goHome}>
+        <button className="home" aria-label="SeatMela home" onClick={goHome}>
           <Brand />
         </button>
         <form
