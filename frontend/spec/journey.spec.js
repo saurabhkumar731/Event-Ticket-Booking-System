@@ -282,3 +282,40 @@ test("local date filters and open dialogs respect the event start", async ({
   ).toBeDisabled();
   await page.close();
 });
+
+test("a new tab shows recent public listings while refreshing", async ({
+  page,
+}) => {
+  const event = {
+    id: 8,
+    name: "Evening Jazz",
+    category: "Jazz",
+    venue: "Delhi",
+    starts_at: "2099-01-01T12:00:00Z",
+    price_cents: 50000,
+    seats: 3,
+  };
+  await page.route("**/api/discover", (route) =>
+    route.fulfill({ json: [event] }),
+  );
+  await page.goto("/");
+  await expect(page.locator(".card")).toContainText("3 seats left");
+  const tab = await page.context().newPage();
+  let release;
+  const wait = new Promise((resolve) => {
+    release = resolve;
+  });
+  await tab.route("**/api/discover", async (route) => {
+    await wait;
+    await route.fulfill({ json: [{ ...event, seats: 0 }] });
+  });
+  await tab.goto("/", { waitUntil: "domcontentloaded" });
+  try {
+    await expect(tab.locator(".card")).toContainText("3 seats left", {
+      timeout: 2000,
+    });
+  } finally {
+    release();
+  }
+  await expect(tab.locator(".card")).toContainText("Sold out");
+});

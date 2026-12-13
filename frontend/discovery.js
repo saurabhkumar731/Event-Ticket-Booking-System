@@ -1,11 +1,16 @@
 import { api } from "./client";
 
+// Share public events across tabs. Authentication stays in sessionStorage.
 const key = "seatmela:discover:" + (import.meta.env.VITE_API_ORIGIN || "local");
 
 export function cachedEvents() {
   try {
-    const snapshot = JSON.parse(sessionStorage.getItem(key));
-    if (snapshot && Date.now() - snapshot.time < 300000 && Array.isArray(snapshot.rows)) {
+    const snapshot = JSON.parse(localStorage.getItem(key));
+    if (
+      snapshot &&
+      Date.now() - snapshot.time < 60_000 &&
+      Array.isArray(snapshot.rows)
+    ) {
       return snapshot.rows;
     }
   } catch {
@@ -17,7 +22,7 @@ export function cachedEvents() {
 async function loadEvents() {
   const rows = await api("/discover");
   try {
-    sessionStorage.setItem(key, JSON.stringify({ time: Date.now(), rows }));
+    localStorage.setItem(key, JSON.stringify({ time: Date.now(), rows }));
   } catch {
     // A full browser cache should never prevent live results from rendering.
   }

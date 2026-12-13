@@ -4,6 +4,7 @@ import hmac
 import re
 import secrets
 from datetime import UTC, date, datetime, time, timedelta
+from functools import cache
 from decimal import Decimal, ROUND_CEILING, ROUND_FLOOR
 
 from fastapi import Depends, FastAPI, HTTPException, Response
@@ -52,8 +53,12 @@ def require_event(doc):
 
 
 def make_app(db):
-    prepare(db)
     app = FastAPI(title="SeatMela")
+
+    # Public browsing needs only a read. Prepare indexes before mutations.
+    @cache
+    def ensure_ready():
+        prepare(db)
 
     def current(credentials=Depends(bearer)):
         session = credentials and db.sessions.find_one({
@@ -78,6 +83,7 @@ def make_app(db):
 
     @app.post("/api/auth/register", status_code=201)
     def register(details: Credentials):
+        ensure_ready()
         email = details.email.lower()
         user = {"_id": next_id(db, "users"), "email": email, "admin": False,
                 "password_hash": hash_password(details.password)}
@@ -89,6 +95,7 @@ def make_app(db):
 
     @app.post("/api/auth/login")
     def login(details: Credentials):
+        ensure_ready()
         user = db.users.find_one({"email": details.email.lower()})
         if user:
             _, n, r, p, salt, digest = user["password_hash"].split("$")
@@ -148,6 +155,7 @@ def make_app(db):
 
     @app.post("/api/events", status_code=201, dependencies=[Depends(admin)])
     def create(event: NewEvent):
+        ensure_ready()
         event_id = next_id(db, "events")
         doc = {"_id": event_id, **event_fields(event, event_id)}
         try:
@@ -158,6 +166,7 @@ def make_app(db):
 
     @app.put("/api/events/{event_id}", dependencies=[Depends(admin)])
     def update(event_id: int, event: EventDetails):
+        ensure_ready()
         fields = event_fields(event, event_id)
         try:
             doc = db.events.find_one_and_update({"_id": event_id}, {"$set": fields}, return_document=True)
@@ -167,11 +176,13 @@ def make_app(db):
 
     @app.post("/api/events/{event_id}/add-seats", dependencies=[Depends(admin)])
     def add(event_id: int, change: Seats):
+        ensure_ready()
         doc = db.events.find_one_and_update({"_id": event_id}, {"$inc": {"seats": change.seats}}, return_document=True)
         return output(require_event(doc))
 
     @app.delete("/api/events/{event_id}", status_code=204, dependencies=[Depends(admin)])
     def delete(event_id: int):
+        ensure_ready()
         def remove(s):
             if db.bookings.find_one({"event_id": event_id}, session=s):
                 raise HTTPException(409, "This event has booking history")
@@ -181,6 +192,7 @@ def make_app(db):
 
     @app.post("/api/events/{event_id}/book", status_code=201)
     def book(event_id: int, order: Order, user=Depends(current)):
+        ensure_ready()
         def reserve(s):
             criteria = {"_id": event_id, "starts_at": {"$gt": now()}, "seats": {"$gte": order.tickets}}
             if order.expected_price_cents is not None:
@@ -213,6 +225,7 @@ def make_app(db):
 
     @app.post("/api/bookings/{booking_id}/cancel")
     def cancel(booking_id: int, user=Depends(current)):
+        ensure_ready()
         def release(s):
             booking = db.bookings.find_one({"_id": booking_id}, session=s)
             if not booking:

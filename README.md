@@ -81,7 +81,7 @@ Refresh the website. Open **Manage events → Create event**.
 
 ## Tests and deployment
 
-The saved reports show **29 passing tests**.
+The saved reports show **31 passing tests**.
 
 [Test reports and commands](docs/guide.md#tests) · [Vercel setup](docs/guide.md#deploy-on-vercel)
 

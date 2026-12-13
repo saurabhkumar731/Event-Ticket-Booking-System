@@ -94,13 +94,13 @@ The Explore screenshots show the local catalogue. The other screens use a tempor
 
 ## Tests
 
-The saved reports cover **29 passing tests**. The latest integration runs used
+The saved reports cover **31 passing tests**. The latest integration runs used
 a temporary local MongoDB replica set. The Vercel entry point was tested locally.
 
 | Suite | Passed | Report |
 | --- | ---: | --- |
-| FastAPI and MongoDB | 23 | [Backend](test-report.xml) |
-| Playwright in Edge | 4 | [Browser](browser-test-report.xml) |
+| FastAPI and MongoDB | 24 | [Backend](test-report.xml) |
+| Playwright in Edge | 5 | [Browser](browser-test-report.xml) |
 | Vercel API entry point (local) | 1 | [Entry point](vercel-test-report.xml) |
 | Poster selection | 1 | [Posters](poster-test-report.xml) |
 

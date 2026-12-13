@@ -65,3 +65,20 @@ def test_past_date_rejected_on_create_and_edit(accounts, event):
     item = admin.post("/api/events", json=event).json()
     assert admin.put(f"/api/events/{item['id']}", json=past).status_code == 422
     assert admin.get("/api/events").json() == [item]
+
+
+def test_discovery_skips_database_setup_until_first_write(monkeypatch):
+    from unittest.mock import MagicMock
+    from fastapi.testclient import TestClient
+    from backend import mongo_app
+
+    db = MagicMock()
+    db.users.find_one.return_value = None
+    setup = MagicMock()
+    monkeypatch.setattr(mongo_app, "prepare", setup)
+    client = TestClient(mongo_app.make_app(db))
+    assert client.get("/api/discover").json() == []
+    setup.assert_not_called()
+    for _ in range(2):
+        client.post("/api/auth/login", json={"email": "user@example.org", "password": "example-pass"})
+    setup.assert_called_once_with(db)
